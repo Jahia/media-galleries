@@ -29,7 +29,17 @@
         </c:if>
     </c:when>
     <c:when test="${linkType eq 'externalLink'}">
-        <c:url var="linkUrl" value="${currentNode.properties.externalLink.string}"/>
+        <%-- HTML escaping changes no character of a javascript: URI. Accept only a web or mail address,
+             or a path on this server, and render no link for any other value. --%>
+        <c:set var="externalLink" value="${fn:trim(currentNode.properties.externalLink.string)}"/>
+        <c:set var="externalLinkLower" value="${fn:toLowerCase(externalLink)}"/>
+        <c:set var="backslash">\</c:set>
+        <c:set var="secondCharacter" value="${fn:substring(externalLink, 1, 2)}"/>
+        <c:if test="${fn:startsWith(externalLinkLower, 'https://') or fn:startsWith(externalLinkLower, 'http://')
+                      or fn:startsWith(externalLinkLower, 'mailto:')
+                      or (fn:startsWith(externalLink, '/') and secondCharacter ne '/' and secondCharacter ne backslash)}">
+            <c:url var="linkUrl" value="${externalLink}"/>
+        </c:if>
     </c:when>
     <c:when test="${linkType eq 'self'}">
         <c:url var="linkUrl" value="${currentNode.url}"/>

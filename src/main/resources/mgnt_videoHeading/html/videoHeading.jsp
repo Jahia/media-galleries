@@ -14,7 +14,7 @@
 <div class="video-background-holder">
     <div class="video-background-overlay"></div>
     <video playsinline="playsinline" autoplay="autoplay" muted="muted" loop="loop">
-        <source src="${videoURL}" type="video/mp4">
+        <source src="${fn:escapeXml(videoURL)}" type="video/mp4">
     </video>
     <div class="video-background-content container h-100">
         <div class="d-flex h-100 text-center align-items-center">
@@ -22,7 +22,7 @@
                 <h1 class="display-4 text-white">${fn:escapeXml(title)}</h1>
                 <p class="lead mb-0 text-white">${caption}</p>
                 <c:if test="${not empty moduleMap.linkUrl}">
-                    <a href="${moduleMap.linkUrl}" class="video__link" target="${moduleMap.linkTarget}"></a>
+                    <a href="${fn:escapeXml(moduleMap.linkUrl)}" class="video__link" target="${fn:escapeXml(moduleMap.linkTarget)}"></a>
                 </c:if>
             </div>
         </div>
