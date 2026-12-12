@@ -48,7 +48,10 @@ jobs:
   build:
     name: Build the module
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The module depends on font-awesome, which brings the dependencies of jahia-impl 8.0.0.0. With an
+    # empty Maven cache, downloading and scanning them takes about 20 minutes. setup-java saves the cache
+    # only when the job succeeds, so the first run must have time to finish.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
