@@ -1,0 +1,8 @@
+results/
+run-artifacts/
+node_modules
+cypress/videos
+cypress/screenshots
+.env
+.env.*
+!.env.example

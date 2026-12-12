@@ -1,0 +1,10 @@
+artifacts
+node_modules/
+results/
+run-artifacts
+cypress/videos
+cypress/screenshots
+.env
+.env.*
+!.env.example
+.yarn/
