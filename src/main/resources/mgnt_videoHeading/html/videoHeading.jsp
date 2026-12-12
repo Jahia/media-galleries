@@ -1,4 +1,5 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%@ taglib prefix="template" uri="http://www.jahia.org/tags/templateLib" %>
 <%@ taglib prefix="jcr" uri="http://www.jahia.org/tags/jcr" %>
 
@@ -18,7 +19,7 @@
     <div class="video-background-content container h-100">
         <div class="d-flex h-100 text-center align-items-center">
             <div class="w-100 text-white">
-                <h1 class="display-4 text-white">${title}</h1>
+                <h1 class="display-4 text-white">${fn:escapeXml(title)}</h1>
                 <p class="lead mb-0 text-white">${caption}</p>
                 <c:if test="${not empty moduleMap.linkUrl}">
                     <a href="${moduleMap.linkUrl}" class="video__link" target="${moduleMap.linkTarget}"></a>

@@ -29,7 +29,7 @@
 <c:set var="galleryType" value="${currentNode.properties.imgGalleryType.string}"/>
 
 <div class="container page-top">
-    <h2 class="text-primary text-center mb-5">${title}</h2>
+    <h2 class="text-primary text-center mb-5">${fn:escapeXml(title)}</h2>
     <p>${bannerText}</p>
 
     <div class="row">
