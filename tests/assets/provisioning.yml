@@ -1,0 +1,18 @@
+# The settings screen of the module opens in edit mode, and a site on templates-system refuses
+# edit mode ("This site is not accessible in Edit mode"). The test sites therefore use the
+# bootstrap5-templates-starter template set. It needs bootstrap5-components, and
+# bootstrap5-components needs bootstrap5-core, skins and font-awesome. Jahia does not start a
+# module until all its dependencies are active, so this list holds all of them.
+#
+# The bootstrap5-* modules use the group org.jahiacommunity.modules, not org.jahia.modules.
+- installBundle:
+      - 'mvn:org.jahia.modules/skins/8.2.0'
+      - 'mvn:org.jahia.modules/font-awesome/6.1.5'
+      - 'mvn:org.jahiacommunity.modules/bootstrap5-core/2.4.7'
+      - 'mvn:org.jahiacommunity.modules/bootstrap5-components/2.4.7'
+      - 'mvn:org.jahiacommunity.modules/bootstrap5-templates-starter/2.4.7'
+  autoStart: true
+  uninstallPreviousVersion: true
+
+# The module under test is staged into ./artifacts by ci.build.sh and installed by
+# @jahia/cypress env.provision after this manifest.

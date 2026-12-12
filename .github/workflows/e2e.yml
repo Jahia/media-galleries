@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint and type-check the tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+      YARN_IGNORE_PATH: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      - name: Install the dependencies
+        run: npx --yes yarn@1.22.22 install --frozen-lockfile --non-interactive
+      - name: Lint
+        run: npx --yes yarn@1.22.22 lint
+      - name: Type-check
+        run: ./node_modules/.bin/tsc --noEmit -p cypress/tsconfig.json
+
+  build:
+    name: Build the module
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      # Pin the Maven version that the module was checked with. On the sibling module
+      # site-settings-error-pages, the Jahia Maven plugin did not work with Maven 3.10, the version
+      # on the runner image: it could not resolve jahia-taglib and left the JSP tag imports out of the jar.
+      - name: Install Maven 3.9.9
+        run: |
+          curl -fsSL -o "${RUNNER_TEMP}/maven.tgz" https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz
+          echo "a555254d6b53d267965a3404ecb14e53c3827c09c3b94b5678835887ab404556bfaf78dcfe03ba76fa2508649dca8531c74bca4d5846513522404d48e8c4ac8b  ${RUNNER_TEMP}/maven.tgz" | sha512sum -c -
+          tar -xzf "${RUNNER_TEMP}/maven.tgz" -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/apache-maven-3.9.9/bin" >> "$GITHUB_PATH"
+      - name: Build the module
+        run: mvn -B -ntp clean install
+      # Without the JSTL and JCR imports, every JSP that uses a tag fails with a 500 error at run time.
+      - name: Check the JSP imports of the module
+        run: |
+          unzip -p target/*-SNAPSHOT.jar META-INF/MANIFEST.MF | tr -d '\r' | awk '/^ /{printf "%s",substr($0,2);next}{printf "\n%s",$0}' > "${RUNNER_TEMP}/manifest.txt"
+          grep -q "^Import-Package:.*org.apache.taglibs.standard" "${RUNNER_TEMP}/manifest.txt" || {
+            echo "::error title=JSP imports missing::The Import-Package header has no JSTL packages. See the jahia:dependencies output of the build."
+            exit 1
+          }
+      - name: Upload the module
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: module
+          path: target/*-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  # A job-level `if` cannot read secrets. This job tells the e2e job if the license is available.
+  # The organisation secret JAHIA_LICENSE_8X_FULL holds the base64 text of a Jahia license. The
+  # shared Jahia module workflows use it too.
+  license:
+    name: Check the Jahia license
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Check the JAHIA_LICENSE_8X_FULL secret
+        id: check
+        env:
+          JAHIA_LICENSE: ${{ secrets.JAHIA_LICENSE_8X_FULL }}
+        run: |
+          if [[ -z "${JAHIA_LICENSE}" ]]; then
+            echo "::warning title=E2E tests skipped::The JAHIA_LICENSE_8X_FULL secret is empty or not shared with this repository. Jahia EE does not start without a license."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  e2e:
+    name: Run the Cypress tests
+    needs: [build, license]
+    if: needs.license.outputs.available == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: tests
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+      YARN_IGNORE_PATH: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+      # Cypress runs in the test image. The runner needs only the @jahia/cypress scripts.
+      - name: Install the test harness
+        run: npx --yes yarn@1.22.22 install --frozen-lockfile --non-interactive
+      - name: Download the module
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: module
+          path: target
+      # ci.startup.sh reads /tmp/license.xml when JAHIA_LICENSE is empty.
+      - name: Write the Jahia license
+        env:
+          JAHIA_LICENSE: ${{ secrets.JAHIA_LICENSE_8X_FULL }}
+        run: |
+          umask 077
+          printf '%s' "${JAHIA_LICENSE}" | base64 --decode > /tmp/license.xml
+      # The @jahia/cypress scripts call docker-compose. The runner has only the Compose plugin.
+      - name: Provide the docker-compose command
+        run: |
+          if ! command -v docker-compose > /dev/null; then
+            printf '#!/bin/sh\nexec docker compose "$@"\n' | sudo tee /usr/local/bin/docker-compose > /dev/null
+            sudo chmod +x /usr/local/bin/docker-compose
+          fi
+          docker-compose version
+      - name: Build the test image
+        run: ./ci.build.sh
+      - name: Start Jahia and run the tests
+        run: ./ci.startup.sh
+      - name: Collect the results
+        if: always()
+        run: |
+          rm -rf results
+          docker cp cypress:/home/jahians/results ./results || mkdir -p results
+          docker logs jahia > results/jahia.log 2>&1 || true
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: e2e-results
+          path: tests/results
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+      - name: Check the test result
+        run: |
+          if [[ ! -f results/test_success ]]; then
+            echo "::error title=E2E tests failed::Download the e2e-results artifact for the reports, screenshots and videos."
+            exit 1
+          fi

@@ -24,3 +24,8 @@ you can either add images manually or select a directory containing images.
 ![picture](./src/main/resources/images/imagesGallery.png)
 
 
+
+## Tests
+
+`tests/` holds the end-to-end tests: they start Jahia and the module in Docker and drive them with
+Cypress. See [tests/README.md](tests/README.md).

@@ -1,0 +1,32 @@
+services:
+    jahia:
+        image: '${JAHIA_IMAGE}'
+        container_name: jahia
+        ports:
+            - '127.0.0.1:8080:8080'
+            # JPDA debug port
+            - '127.0.0.1:8000:8000'
+        environment:
+            - SUPER_USER_PASSWORD=${SUPER_USER_PASSWORD}
+            - JAHIA_LICENSE=${JAHIA_LICENSE}
+            - JPDA=true
+        extra_hosts:
+            - jahia:127.0.0.1
+        networks:
+            - stack
+    cypress:
+        image: '${TESTS_IMAGE}'
+        # Chrome needs more than the 64 MB default /dev/shm
+        shm_size: 2gb
+        container_name: cypress
+        depends_on:
+            - jahia
+        environment:
+            - MANIFEST=${MANIFEST}
+            - MODULE_ID=${MODULE_ID}
+            - SUPER_USER_PASSWORD=${SUPER_USER_PASSWORD}
+            - JAHIA_URL=http://jahia:8080
+        networks:
+            - stack
+networks:
+    stack:
