@@ -22,7 +22,7 @@
                 <h1 class="display-4 text-white">${fn:escapeXml(title)}</h1>
                 <p class="lead mb-0 text-white">${caption}</p>
                 <c:if test="${not empty moduleMap.linkUrl}">
-                    <a href="${fn:escapeXml(moduleMap.linkUrl)}" class="video__link" target="${fn:escapeXml(moduleMap.linkTarget)}"></a>
+                    <a href="${fn:escapeXml(moduleMap.linkUrl)}" class="video__link" target="${fn:escapeXml(moduleMap.linkTarget)}" aria-label="${fn:escapeXml(title)}"></a>
                 </c:if>
             </div>
         </div>

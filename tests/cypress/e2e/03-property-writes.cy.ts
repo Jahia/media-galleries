@@ -99,11 +99,13 @@ describe('Video titles, links and image names written by an author', () => {
         publishPage(siteKey, page);
 
         guestPage(siteKey, page).then(({doc}) => {
+            // The link covers the heading and has no text: the title of the heading names it for a screen reader
             const rendered = Array.from(doc.querySelectorAll('.video-background-content')).map(heading => [
                 heading.querySelector('h1')?.textContent,
-                heading.querySelector('a.video__link')?.getAttribute('href') ?? null
+                heading.querySelector('a.video__link')?.getAttribute('href') ?? null,
+                heading.querySelector('a.video__link')?.getAttribute('aria-label') ?? null
             ]);
-            expect(rendered, 'link of each heading').to.deep.equal(links.map(([name, , href]) => [name, href]));
+            expect(rendered, 'link of each heading').to.deep.equal(links.map(([name, , href]) => [name, href, href === null ? null : name]));
             expect(elementsWithHandlers(doc).map(element => element.outerHTML), 'elements with an event handler').to.deep.equal([]);
         });
         visitAsGuest(page).then(flags => {
