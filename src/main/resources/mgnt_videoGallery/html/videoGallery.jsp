@@ -28,7 +28,7 @@
 
 <div class="video text-center">
     <div class="video-body">
-        <h1 class="video-title text-primary">${title}</h1>
+        <h1 class="video-title text-primary">${fn:escapeXml(title)}</h1>
         <p class="video-text text-secondary">${bannerText}</p>
 
         <div class="row">

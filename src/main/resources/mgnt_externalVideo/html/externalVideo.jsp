@@ -2,6 +2,8 @@
 <%@ taglib prefix="template" uri="http://www.jahia.org/tags/templateLib" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="functions" uri="http://www.jahia.org/tags/functions" %>
 <%@ taglib prefix="jcr" uri="http://www.jahia.org/tags/jcr" %>
 <%--@elvariable id="currentNode" type="org.jahia.services.content.JCRNodeWrapper"--%>
 <%--@elvariable id="out" type="java.io.PrintWriter"--%>
@@ -19,24 +21,29 @@
     <template:module path='${image.path}' editable='false' view='hidden.imageSize' var="imageSize"/>
 </c:if>
 
-<c:set var="caption" value="${currentNode.properties['jcr:title'].string}"/>
+<c:set var="caption" value="${fn:escapeXml(currentNode.properties['jcr:title'].string)}"/>
 <c:set var="itemWidth" value="${currentNode.parent.properties['itemWidth'].string}"/>
 <c:set var="videoID" value="${currentNode.properties['videoId'].string}"/>
-<c:set var="videoSource" value="${currentNode.properties['videoService'].string}"/>
+<c:set var="videoSource" value="${fn:toLowerCase(currentNode.properties['videoService'].string)}"/>
+<%-- The id goes into URLs, attributes and a script, where no escaping fits every context. Accept only
+     the characters of a YouTube, Vimeo or Wistia id, and render no video for any other value. --%>
+<c:set var="validVideoId" value="${not empty videoID and functions:matches('[A-Za-z0-9_-]{1,64}', videoID)}"/>
 <c:set var="rand">
     <%= java.lang.Math.round(java.lang.Math.random() * 10000) %>
 </c:set>
 <c:set var="modalId" value="modal-${rand}"/>
 
+<c:choose>
+<c:when test="${validVideoId}">
 <div class="modal fade" id="${modalId}" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-body mb-0 p-0">
                 <c:choose>
-                    <c:when test="${fn:toLowerCase(videoSource) == 'vimeo'}">
+                    <c:when test="${videoSource == 'vimeo'}">
                         <c:set var="videoURL" value="https://player.vimeo.com/video/${videoID}"/>
                     </c:when>
-                    <c:when test="${fn:toLowerCase(videoSource) == 'wistia'}">
+                    <c:when test="${videoSource == 'wistia'}">
                         <c:set var="videoURL" value="https://fast.wistia.net/embed/iframe/${videoID}"/>
                     </c:when>
                     <c:otherwise>
@@ -64,7 +71,7 @@
             <c:when test="${not empty image.url}">
                 <img
                     class="img-fluid thumb zoom"
-                    src="${image.url}"
+                    src="${fn:escapeXml(image.url)}"
                     itemprop="thumbnail"
                     alt="${caption}"
                     style="width: ${itemWidth}px"
@@ -73,7 +80,7 @@
             </c:when>
             <c:otherwise>
                 <c:choose>
-                    <c:when test="${fn:toLowerCase(videoSource) == 'vimeo'}">
+                    <c:when test="${videoSource == 'vimeo'}">
                         <img
                             class="img-fluid thumb zoom"
                             srcset="
@@ -89,16 +96,42 @@
                             data-toggle="modal"
                             data-target="#${modalId}"/>
                     </c:when>
-                    <c:when test="${fn:toLowerCase(videoSource) == 'wistia'}">
+                    <c:when test="${videoSource == 'wistia'}">
                         <img
                             class="img-fluid thumb zoom"
                             data-src="${videoID}"
-                            id="wistia-thumbnail-${videoID}"
+                            id="wistia-thumbnail-${modalId}"
                             itemprop="thumbnail"
                             alt="${caption}"
                             style="width: ${itemWidth}px"
                             data-toggle="modal"
                             data-target="#${modalId}"/>
+                        <script>
+                            $(document).ready(function () {
+                                // https://wistia.com/support/developers/oembed
+                                const thumbnail = $("#wistia-thumbnail-${modalId}");
+                                const wistiaID = thumbnail.data("src");
+                                const wistiaWidth = 640;
+                                const wistiaType = "async_popover";
+                                const popoverWidth = 640;
+                                const popoverHeight = 350;
+
+                                $.get(
+                                    "https://fast.wistia.net/oembed?url=http://home.wistia.com/medias/" +
+                                        wistiaID +
+                                        "?embedType=" +
+                                        wistiaType +
+                                        "&videoWidth=900&popoverWidth=" +
+                                        popoverWidth +
+                                        "&popoverHeight=" +
+                                        popoverHeight,
+                                    function (data) {
+                                        const thumbnailUrl = data.thumbnail_url + "&" + "image_resize=" + wistiaWidth;
+                                        thumbnail.attr("src", thumbnailUrl);
+                                    }
+                                );
+                            });
+                        </script>
                     </c:when>
                     <c:otherwise>
                         <img
@@ -118,33 +151,6 @@
 </div>
 
 <script>
-    $(document).ready(function () {
-        // https://wistia.com/support/developers/oembed
-        const wistiaID = $("#wistia-thumbnail-${videoID}").data("src");
-        const wistiaWidth = 640;
-        const wistiaType = "async_popover";
-        const popoverWidth = 640;
-        const popoverHeight = 350;
-
-        $.get(
-            "https://fast.wistia.net/oembed?url=http://home.wistia.com/medias/" +
-                wistiaID +
-                "?embedType=" +
-                wistiaType +
-                "&videoWidth=900&popoverWidth=" +
-                popoverWidth +
-                "&popoverHeight=" +
-                popoverHeight,
-            function (data) {
-                console.log(data);
-
-                const thumbnailUrl = data.thumbnail_url + "&" + "image_resize=" + wistiaWidth;
-                $("#wistia-thumbnail-${videoID}").attr("src", thumbnailUrl);
-                $("#wistia-embed").html(data.html);
-            }
-        );
-    });
-
     $(function () {
         $('#${modalId}').on('hidden.bs.modal', function () {
             const $iframe = $(this).find("iframe");
@@ -152,4 +158,11 @@
         });
     });
 </script>
-
+</c:when>
+<c:when test="${renderContext.editMode}">
+<div class="thumb">
+    <p class="text-danger"><fmt:message key="mgnt_externalVideo.invalidVideoId"/></p>
+    <figcaption class="figure-caption">${caption}</figcaption>
+</div>
+</c:when>
+</c:choose>
