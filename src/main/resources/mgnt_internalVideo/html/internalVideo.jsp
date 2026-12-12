@@ -18,7 +18,7 @@
     <template:module path='${image.url}' editable='false' view='hidden.contentURL' var="imageUrl"/>
 </c:if>
 
-<c:set var="caption" value="${currentNode.properties['jcr:title'].string}"/>
+<c:set var="caption" value="${fn:escapeXml(currentNode.properties['jcr:title'].string)}"/>
 <c:set var="itemWidth" value="${currentNode.parent.properties['itemWidth'].string}"/>
 <c:set var="rand">
     <%= java.lang.Math.round(java.lang.Math.random() * 10000) %>
@@ -30,8 +30,8 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-body mb-0 p-0">
-                <video class="img-fluid" width="100%" controls poster="${image.url}">
-                    <source src="${currentNode.properties.video.node.url}" type="video/mp4">
+                <video class="img-fluid" width="100%" controls poster="${fn:escapeXml(image.url)}">
+                    <source src="${fn:escapeXml(currentNode.properties.video.node.url)}" type="video/mp4">
                 </video>
             </div>
 
@@ -54,7 +54,7 @@
     <a class="video-thumbnail">
         <img
             class="img-fluid thumb zoom"
-            src="${image.url}"
+            src="${fn:escapeXml(image.url)}"
             itemprop="thumbnail"
             alt="${caption}"
             style="width: ${itemWidth}px"

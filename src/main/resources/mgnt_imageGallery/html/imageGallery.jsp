@@ -41,8 +41,8 @@
                 <c:forEach items="${targetNode.nodes}" var="subchild">
                     <c:if test="${jcr:isNodeType(subchild, 'jmix:image')}">
                         <div class="col-lg-3 col-md-4 col-xs-6 thumb">
-                            <a href="${subchild.url}" class="fancybox" rel="ligthbox">
-                                <img src="${subchild.url}" class="zoom img-fluid" alt="${subchild.name}">
+                            <a href="${fn:escapeXml(subchild.url)}" class="fancybox" rel="ligthbox">
+                                <img src="${fn:escapeXml(subchild.url)}" class="zoom img-fluid" alt="${fn:escapeXml(subchild.name)}">
                             </a>
                         </div>
                     </c:if>
@@ -53,8 +53,8 @@
 
                 <c:forEach items="${images}" var="image">
                     <div class="col-lg-3 col-md-4 col-xs-6 thumb">
-                        <a href="${image.node.url}" class="fancybox" rel="ligthbox">
-                            <img src="${image.node.url}" class="zoom img-fluid" alt="${image.node.name}">
+                        <a href="${fn:escapeXml(image.node.url)}" class="fancybox" rel="ligthbox">
+                            <img src="${fn:escapeXml(image.node.url)}" class="zoom img-fluid" alt="${fn:escapeXml(image.node.name)}">
                         </a>
                     </div>
                 </c:forEach>
